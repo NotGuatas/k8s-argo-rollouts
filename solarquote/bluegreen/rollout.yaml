@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: solarquote-bluegreen
+  namespace: solarquote
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: solarquote-bluegreen
+  template:
+    metadata:
+      labels:
+        app: solarquote-bluegreen
+    spec:
+      containers:
+        - name: frontend
+          image: solarquote-front:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          env:
+            - name: BACKEND_HOST
+              value: "solarquote-backend-production.up.railway.app"
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /version.json
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+  strategy:
+    blueGreen:
+      activeService: solarquote-active
+      previewService: solarquote-preview
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: 30

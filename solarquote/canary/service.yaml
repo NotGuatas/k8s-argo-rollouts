@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: solarquote-canary-svc
+  namespace: solarquote
+spec:
+  type: NodePort
+  selector:
+    app: solarquote-canary
+  sessionAffinity: ClientIP
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30084

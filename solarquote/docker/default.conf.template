@@ -1,0 +1,37 @@
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+
+    # Muestra la version en todas las paginas (etiqueta en la esquina inferior)
+    sub_filter_once on;
+    sub_filter '</body>' '<div id="etiqueta-version" style="position:fixed;bottom:12px;right:12px;z-index:99999;background:${APP_COLOR};color:#fff;font:700 16px/1 sans-serif;padding:10px 18px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.3)">SolarQuote ${APP_VERSION}</div></body>';
+
+    # Las llamadas a la API se reenvian al backend desplegado en Railway
+    location /api/ {
+        set $backend https://${BACKEND_HOST};
+        proxy_pass $backend;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${BACKEND_HOST};
+        proxy_set_header Origin "";
+    }
+
+    location /health/ {
+        set $backend https://${BACKEND_HOST};
+        proxy_pass $backend;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${BACKEND_HOST};
+    }
+
+    location = /version.json {
+        add_header Cache-Control "no-store";
+    }
+
+    # Aplicacion de una sola pagina: cualquier ruta carga index.html
+    location / {
+        add_header Cache-Control "no-store";
+        try_files $uri $uri/ /index.html;
+    }
+}
